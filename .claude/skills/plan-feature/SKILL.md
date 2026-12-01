@@ -1,22 +1,25 @@
 ---
 name: plan-feature
-description: Genera un plan de implementación (con TDD) para desarrollar una nueva funcionalidad o arreglar un bug, y lo guarda en la carpeta plans/. Úsala cuando el usuario pida planificar, diseñar o preparar una feature, un issue o un bug antes de implementarlo.
-argument-hint: <nº de issue o descripción de la funcionalidad/bug>
+description: Busca con gh la issue indicada por el usuario, genera un plan de implementación (con TDD) y lo deja como comentario en la propia issue. Úsala cuando el usuario pida planificar, diseñar o preparar una issue, feature o bug antes de implementarlo.
+argument-hint: <nº de issue>
 ---
 
 # plan-feature
 
-Genera un plan de desarrollo para una nueva funcionalidad o la corrección de un bug. **Solo planifica: no implementes código de la aplicación ni modifiques archivos fuera de `plans/`.**
+Genera un plan de desarrollo para la issue indicada y lo publica **como comentario en esa misma issue** con `gh`. **Solo planifica: no implementes código ni modifiques archivos del repositorio.**
 
 Entrada del usuario: $ARGUMENTS
 
 ## Pasos
 
-### 1. Entender la petición
+### 1. Obtener la issue con gh
 
+- El usuario debe dar un **número de issue**. Si no lo da, pídelo y detente.
+- Comprueba que `gh` está disponible y autenticado (`gh auth status`). Si no, díselo al usuario y detente.
+- Lee la issue completa, con comentarios: `gh issue view <num> --comments` (y `--json title,body,labels,state,comments` si necesitas estructura).
+- Si la issue no existe o está cerrada, avísalo y detente (si está cerrada, pregunta si aun así se planifica).
+- **Si ya hay un plan** (un comentario cuya primera línea es `<!-- plan-feature -->`): no publiques otro. Muéstrale al usuario que ya existe y pregunta si quiere reemplazarlo; solo en ese caso edítalo con `gh api -X PATCH repos/{owner}/{repo}/issues/comments/<id> -F body=@<fichero>`.
 - Identifica si es una **feature** o un **bug**.
-- Si se da un número de issue, intenta leerlo con `gh issue view <num>` (si `gh` no está disponible, o falla, usa `scripts/issues.json` o lo que haya escrito el usuario).
-- Si no hay número de issue, usa `sin-issue` como valor de `<num_issue>`.
 - No preguntes al usuario por cosas que puedas resolver leyendo el código. Lo que no puedas resolver va a la sección "Dudas abiertas".
 
 ### 2. Investigar el código
@@ -30,16 +33,12 @@ Antes de escribir el plan, lee lo necesario para que las tareas sean concretas y
 
 Usa rutas de archivo reales, nunca inventadas.
 
-### 3. Crear el archivo del plan
+### 3. Redactar el plan
 
-- Carpeta: `plans/` en la raíz del proyecto (créala si no existe).
-- Nombre: `<fecha>-<num_issue>-<breve-descripcion>.md`
-  - `<fecha>`: fecha de hoy en formato `YYYY-MM-DD`.
-  - `<num_issue>`: número de issue sin `#`, o `sin-issue`.
-  - `<breve-descripcion>`: 2-5 palabras en kebab-case, minúsculas, sin acentos ni ñ.
-  - Ejemplo: `plans/2026-11-24-12-recargar-datos-al-cambiar-restaurante.md`
-- Si el archivo ya existe, no lo sobrescribas: pregunta antes o añade un sufijo `-v2`.
-- **Parte de la plantilla** `assets/template.md` (junto a este SKILL.md), respetando sus secciones y su orden. Rellena todas las secciones; no elimines ninguna.
+- Escribe el plan en un fichero temporal dentro del directorio scratchpad de la sesión (nunca en el repositorio; no se crea carpeta `plans/`).
+- **Parte de la plantilla** `assets/template.md` (junto a este SKILL.md), respetando sus secciones y su orden. Rellena todas las secciones; no elimines ninguna. `Issue` = `#<num>`.
+- La **primera línea** del fichero debe ser el marcador `<!-- plan-feature -->` (así `implement-plan` reconoce el comentario como plan).
+- Estado de las tareas: `⬜ Pendiente`.
 
 ### 4. Reglas de contenido
 
@@ -64,8 +63,14 @@ Usa rutas de archivo reales, nunca inventadas.
 - *Decisiones*: todo lo que has resuelto por tu cuenta ante una ambigüedad (con el motivo y la alternativa descartada).
 - *Dudas*: preguntas concretas para el usuario, cada una con tu propuesta por defecto y qué tareas del plan se verían afectadas según la respuesta.
 
-### 5. Entregar
+### 5. Publicar el plan en la issue
 
-- Muestra al usuario la ruta del plan creado.
+- Publícalo como comentario: `gh issue comment <num> --body-file <fichero-temporal>`.
+- Verifica que quedó publicado (`gh issue view <num> --comments`) y obtén la URL del comentario.
+- Si el comentario supera el límite de GitHub (65536 caracteres), divide las tareas en varios comentarios, y deja el marcador solo en el primero.
+
+### 6. Entregar
+
+- Muestra al usuario la URL del comentario con el plan.
 - Resume en pocas líneas: objetivo, número de tareas y **las dudas abiertas** (para que las responda).
-- No empieces a implementar. Ofrece hacerlo cuando el usuario resuelva las dudas.
+- No empieces a implementar. Dile que, para implementar, use `implement-plan` con el número de la issue.
